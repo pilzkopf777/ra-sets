@@ -63,7 +63,7 @@ function in_race() {
 }
 
 function started_gp() {
-    return prev(on_any_main_menu_screen()) && in_race() && word(0x07afb2) == 0x8010 && prev(word(0x07afb2) == 0x00)
+    return prev(on_any_main_menu_screen()) && in_race() // && word(0x07afb2) == 0x8010 && prev(word(0x07afb2) == 0x00)
 }
 
 function story_mode_score_revealed() {
@@ -114,8 +114,8 @@ function ending_cutscene_ended() {
 array_of_gp_config_maps = [byte(0x07ae3c), byte(0x07ae3d), byte(0x07ae3e), byte(0x07ae3f)]
 
 function gp_contains_requested_map(requested_map) {
-    return once(
-        started_gp() &&
+    return (
+        //started_gp() &&
         (
             array_of_gp_config_maps[0] == requested_map ||
             array_of_gp_config_maps[1] == requested_map ||
@@ -482,11 +482,18 @@ achievement(
 
         // Reset hits when leaving GP early via pause menu
         never(quit_race_from_gp()) &&
+        // Additional 36pts check to avoid reset on podium + GP cutscene
+        never(word(0x07afb2) == 0x00 && byte(0x07afec) != 0x0b) &&
         once(
-            // Set on loading screen going to 1st race of GP
             started_gp() &&
-            gp_contains_requested_map(0x07) &&
-            gp_contains_requested_map(0x08) &&
+            gp_contains_requested_map(0x07)
+        ) &&
+        once(
+            started_gp() &&
+            gp_contains_requested_map(0x08)
+        ) &&
+        once(
+            started_gp() &&
             gp_contains_requested_map(0x09)
         ) &&
         current_mode == 0x03 &&
