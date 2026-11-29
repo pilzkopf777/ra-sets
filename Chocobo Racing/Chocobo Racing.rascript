@@ -193,7 +193,7 @@ character_map = {
     0x01: "Mog",
     0x02: "Goblin",
     0x03: "White Mage",
-    0x04: "Black Magican",
+    0x04: "Black Magician",
     0x05: "Chubby Chocobo",
     0x06: "Behemoth",
     0x07: "Golem",
