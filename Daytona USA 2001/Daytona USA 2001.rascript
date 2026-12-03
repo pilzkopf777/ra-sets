@@ -963,6 +963,30 @@ achievement(
         trigger_when(check_if_race_finished() && check_if_in_first(0) && repeated(2, prev(RACE_DATA["player"][0]["drive_state"]) == 0xbf94 && RACE_DATA["player"][0]["drive_state"] == 0xbb9c))
 )
 
+// Clear the latch when race time is reset (= race restart)
+function left_last_place_this_race() {
+    return once(PLAYER_POSITION_RAW < LAST_PLACE_RAW && never(RACE_DATA["timing"]["total_time_raw"] == 0))
+}
+
+PLAYER_POSITION_RAW = byte(0x345BC0)
+LAST_PLACE_RAW = 19
+// 3 frames of mercy
+POSITION_LOSS_TOLERANCE_FRAMES = 3
+
+function race_is_live() {
+    return RACE_DATA["timing"]["countdown"] == 0
+}
+
+function lost_position_for_frames(frames) {
+    return repeated(frames,
+        GAME_PAUSED == 0x00 &&
+        PLAYER_POSITION_RAW > prior(PLAYER_POSITION_RAW) &&
+        never(PLAYER_POSITION_RAW <= prior(PLAYER_POSITION_RAW) ||
+              (PLAYER_POSITION_RAW >= LAST_PLACE_RAW &&
+               RACE_DATA["player"][0]["progress"]["checkpoints_completed"] == 0))
+    )
+}
+
 achievement(
     title = "Chasing the Prey",
     points = 4,
@@ -980,12 +1004,14 @@ achievement(
         RACE_DATA["track"]["target_laps"] == 4 &&
         // Opponents?
         RACE_DATA["track"]["driver_count"] == 20 &&
-        // In race?
-        in_race() &&
         // Race over? Did they win?
         trigger_when(check_if_race_finished() && check_if_in_first(0)) &&
-        // Disable if the player drops in position; reset if they reset the race
-        disable_when(prev(RACE_DATA["player"][0]["position"]) < RACE_DATA["player"][0]["position"], until=reset_race())
+        // Primed on every race (re)start
+        once(reset_race()) &&
+        // Invalidate once the player stayed behind their position for too many frames
+        never(lost_position_for_frames(POSITION_LOSS_TOLERANCE_FRAMES)) &&
+        // In race?
+        in_race()
 )
 
 achievement(
